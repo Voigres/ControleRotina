@@ -1,0 +1,1750 @@
+<!DOCTYPE html>
+<html lang="pt-BR" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Controle de Tempo da Rotina</title>
+
+  <!-- Meta tags PWA (iOS, iPadOS, Android) -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Rotina" />
+  <meta name="application-name" content="Rotina" />
+  <meta id="meta-theme-color" name="theme-color" content="#111318" />
+
+  <!-- Favicon SVG embutido (Material 3 Indigo Ring) -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Cdefs%3E%3ClinearGradient id='bg' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%234F46E5'/%3E%3Cstop offset='100%25' stop-color='%231E1B4B'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='128' height='128' rx='32' fill='url(%23bg)'/%3E%3Ccircle cx='64' cy='64' r='40' fill='none' stroke='%23FFFFFF' stroke-opacity='0.2' stroke-width='10'/%3E%3Cpath d='M64 24 A40 40 0 1 1 28.5 82.5' fill='none' stroke='%23A5B4FC' stroke-width='10' stroke-linecap='round'/%3E%3Cpath d='M64 42 V64 L79 73' fill='none' stroke='%23FFFFFF' stroke-width='8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"
+  />
+  <!-- Preenchidos dinamicamente via Canvas offscreen na inicialização -->
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" href="" />
+  <link id="pwa-manifest-link" rel="manifest" href="" />
+
+  <!-- Fonte Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace'],
+          },
+          colors: {
+            surface: {
+              dark: '#111318',
+              card: '#1B1F27',
+              elevated: '#242936',
+              border: '#2E3444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Ajustes sutis para barra de rolagem, transições e safe-area PWA */
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      padding-top: env(safe-area-inset-top);
+      padding-bottom: env(safe-area-inset-bottom);
+      padding-left: env(safe-area-inset-left);
+      padding-right: env(safe-area-inset-right);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Estilo do input de hora no dark mode */
+    .dark input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: invert(0.85);
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-surface-dark dark:text-slate-100 min-h-screen transition-colors duration-200 selection:bg-indigo-500/30">
+
+  <!-- Container Principal -->
+  <div class="max-w-2xl mx-auto px-3 sm:px-5 pb-24 pt-4">
+
+    <!-- Cabeçalho -->
+    <header class="flex items-center justify-between gap-3 mb-5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-2xl bg-indigo-600/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight truncate">Controle de Tempo da Rotina</h1>
+          <p id="header-clock" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">--:--</p>
+        </div>
+      </div>
+
+      <!-- Botão Alternar Tema -->
+      <button
+        id="btn-theme-toggle"
+        type="button"
+        title="Alternar tema claro/escuro"
+        class="p-2.5 rounded-2xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors shrink-0"
+      >
+        <!-- Sol (visível no dark) -->
+        <svg id="icon-sun" class="w-5 h-5 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"></circle>
+          <path stroke-linecap="round" d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M4.93 19.07l1.41-1.41m11.32-11.32l1.41-1.41"></path>
+        </svg>
+        <!-- Lua (visível no light) -->
+        <svg id="icon-moon" class="w-5 h-5 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
+        </svg>
+      </button>
+    </header>
+
+    <!-- Navegação por Abas (Material Design 3 Segmented Style) -->
+    <nav class="grid grid-cols-3 gap-1.5 p-1.5 rounded-2xl bg-slate-200/70 dark:bg-surface-card border border-slate-200/80 dark:border-surface-border mb-5">
+      <button
+        type="button"
+        data-tab="hoje"
+        class="tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path stroke-linecap="round" d="M12 7v5l3 1.5"></path>
+        </svg>
+        <span>Hoje</span>
+      </button>
+      <button
+        type="button"
+        data-tab="rotina"
+        class="tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"></path>
+        </svg>
+        <span>Rotina</span>
+      </button>
+      <button
+        type="button"
+        data-tab="historico"
+        class="tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <rect x="3" y="4" width="18" height="18" rx="3"></rect>
+          <path stroke-linecap="round" d="M16 2v4M8 2v4M3 10h18"></path>
+        </svg>
+        <span>Histórico</span>
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- ABA 1: HOJE                                               -->
+    <!-- ========================================================= -->
+    <section id="view-hoje" class="space-y-5">
+
+      <!-- Seletor de Data -->
+      <div class="flex items-center justify-between gap-2 bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border rounded-2xl p-2">
+        <button
+          id="btn-prev-day"
+          type="button"
+          class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-600 dark:text-slate-300 transition-colors"
+          title="Dia anterior"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"></path>
+          </svg>
+        </button>
+
+        <div class="flex flex-col items-center text-center min-w-0">
+          <span id="selected-date-label" class="text-sm sm:text-base font-bold capitalize truncate">Hoje</span>
+          <button
+            id="btn-go-today"
+            type="button"
+            class="hidden mt-0.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 hover:underline"
+          >
+            Voltar para Hoje
+          </button>
+        </div>
+
+        <button
+          id="btn-next-day"
+          type="button"
+          class="p-2.5 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-600 dark:text-slate-300 transition-colors"
+          title="Próximo dia"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"></path>
+          </svg>
+        </button>
+      </div>
+
+      <!-- Aviso quando visualizando outro dia -->
+      <div id="other-day-banner" class="hidden rounded-2xl bg-indigo-500/10 border border-indigo-500/25 px-4 py-3 flex items-center justify-between gap-3">
+        <p class="text-xs sm:text-sm text-indigo-700 dark:text-indigo-300">
+          Você está visualizando e editando os registros de outro dia. O cronômetro ao vivo sempre registra no dia de hoje.
+        </p>
+        <button
+          id="btn-banner-today"
+          type="button"
+          class="shrink-0 px-3 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold transition-colors"
+        >
+          Ir para Hoje
+        </button>
+      </div>
+
+      <!-- Cartão de Foco Principal -->
+      <div id="focus-card" class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5 sm:p-6 shadow-sm transition-all">
+        <!-- Bloco Planejado Atual + Badge de Estado -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-5">
+          <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-surface-elevated text-xs font-medium text-slate-700 dark:text-slate-300 max-w-full">
+            <span class="w-2 h-2 rounded-full bg-indigo-500 shrink-0"></span>
+            <span id="current-routine-label" class="truncate">Agora na rotina: Carregando...</span>
+          </div>
+
+          <span id="status-badge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-200/80 dark:bg-surface-elevated text-slate-600 dark:text-slate-300">
+            <span id="status-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="status-text">Aguardando</span>
+          </span>
+        </div>
+
+        <!-- Cronômetro Grande -->
+        <div class="text-center py-3">
+          <div id="timer-display" class="text-5xl sm:text-6xl font-extrabold tracking-tight tabular-nums text-slate-900 dark:text-white">
+            00:00:00
+          </div>
+          <p id="timer-subtitle" class="mt-2 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
+            Pronto para iniciar seu próximo bloco de foco
+          </p>
+        </div>
+
+        <!-- Área de Motivo da Interrupção (Visível apenas quando Em Pausa) -->
+        <div id="pause-reason-box" class="hidden mt-5 p-4 rounded-2xl bg-amber-500/10 border border-amber-500/25 space-y-3">
+          <div class="flex items-center justify-between">
+            <label for="pause-reason-input" class="text-xs font-semibold uppercase tracking-wider text-amber-700 dark:text-amber-300">
+              Motivo da interrupção (opcional)
+            </label>
+            <span class="text-[11px] text-amber-600/80 dark:text-amber-400/80">Salvo ao retomar/encerrar</span>
+          </div>
+          <input
+            id="pause-reason-input"
+            type="text"
+            placeholder="Ex: Ligação urgente, dúvida de colega, café..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-surface-dark border border-amber-500/30 text-sm text-slate-900 dark:text-slate-100 placeholder-slate-400 focus:outline-none focus:ring-2 focus:ring-amber-500/50"
+          />
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" data-chip="Teams / WhatsApp" class="reason-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-surface-elevated border border-amber-500/25 text-slate-700 dark:text-slate-200 hover:bg-amber-500/20 transition-colors">
+              Teams / WhatsApp
+            </button>
+            <button type="button" data-chip="Reunião" class="reason-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-surface-elevated border border-amber-500/25 text-slate-700 dark:text-slate-200 hover:bg-amber-500/20 transition-colors">
+              Reunião
+            </button>
+            <button type="button" data-chip="Assunto pessoal" class="reason-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-surface-elevated border border-amber-500/25 text-slate-700 dark:text-slate-200 hover:bg-amber-500/20 transition-colors">
+              Assunto pessoal
+            </button>
+            <button type="button" data-chip="Café / Água" class="reason-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-surface-elevated border border-amber-500/25 text-slate-700 dark:text-slate-200 hover:bg-amber-500/20 transition-colors">
+              Café / Água
+            </button>
+            <button type="button" data-chip="Imprevisto" class="reason-chip px-3 py-1.5 rounded-xl text-xs font-medium bg-white dark:bg-surface-elevated border border-amber-500/25 text-slate-700 dark:text-slate-200 hover:bg-amber-500/20 transition-colors">
+              Imprevisto
+            </button>
+          </div>
+        </div>
+
+        <!-- Botões de Ação do Cronômetro -->
+        <div class="mt-6 space-y-2.5">
+          <!-- Estado: Ocioso -->
+          <div id="controls-idle">
+            <button
+              id="btn-start-work"
+              type="button"
+              class="w-full py-4 px-5 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-indigo-600/25 transition-all flex items-center justify-center gap-2.5"
+            >
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <span>Iniciar Bloco de Trabalho</span>
+            </button>
+          </div>
+
+          <!-- Estado: Em Foco -->
+          <div id="controls-working" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              id="btn-pause-work"
+              type="button"
+              class="sm:col-span-2 py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-bold text-base shadow-lg shadow-amber-500/20 transition-all flex items-center justify-center gap-2"
+            >
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z"></path>
+              </svg>
+              <span>Pausar (Interrupção)</span>
+            </button>
+            <button
+              id="btn-stop-work"
+              type="button"
+              class="py-4 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/25 font-semibold text-sm transition-all flex items-center justify-center gap-1.5"
+            >
+              <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                <rect x="6" y="6" width="12" height="12" rx="2"></rect>
+              </svg>
+              <span>Encerrar</span>
+            </button>
+          </div>
+
+          <!-- Estado: Em Pausa -->
+          <div id="controls-paused" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button
+              id="btn-resume-work"
+              type="button"
+              class="sm:col-span-2 py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 active:scale-[0.99] text-white font-bold text-base shadow-lg shadow-emerald-600/25 transition-all flex items-center justify-center gap-2"
+            >
+              <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+                <path d="M8 5v14l11-7z"></path>
+              </svg>
+              <span>Retomar Trabalho</span>
+            </button>
+            <button
+              id="btn-stop-pause"
+              type="button"
+              class="py-4 px-4 rounded-2xl bg-rose-500/15 hover:bg-rose-500/25 text-rose-600 dark:text-rose-400 border border-rose-500/25 font-semibold text-sm transition-all flex items-center justify-center gap-1.5"
+            >
+              <span>Encerrar sem retomar</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Resumo do Dia -->
+      <div class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Resumo do Dia</h2>
+          <span id="goal-status-text" class="text-xs font-semibold text-indigo-600 dark:text-indigo-400">Meta: 8h 30m</span>
+        </div>
+
+        <!-- Barra de Progresso da Meta -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs font-medium">
+            <span id="goal-percent-label" class="text-slate-700 dark:text-slate-200 font-semibold">0% da meta</span>
+            <span id="goal-remaining-label" class="text-slate-500 dark:text-slate-400">Faltam 8h 30m</span>
+          </div>
+          <div class="w-full h-3 rounded-full bg-slate-200 dark:bg-surface-elevated overflow-hidden">
+            <div
+              id="goal-progress-bar"
+              class="h-full rounded-full bg-gradient-to-r from-indigo-500 to-emerald-500 transition-all duration-500"
+              style="width: 0%"
+            ></div>
+          </div>
+        </div>
+
+        <!-- 3 Cards de Métricas -->
+        <div class="grid grid-cols-3 gap-2.5 pt-1">
+          <div class="rounded-2xl bg-slate-50 dark:bg-surface-elevated/80 border border-slate-200/70 dark:border-surface-border p-3 sm:p-3.5">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Total Trabalhado</p>
+            <p id="metric-total-worked" class="mt-1 text-lg sm:text-xl font-extrabold text-slate-900 dark:text-white tabular-nums">0m</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-surface-elevated/80 border border-slate-200/70 dark:border-surface-border p-3 sm:p-3.5">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Maior Foco</p>
+            <p id="metric-longest-block" class="mt-1 text-lg sm:text-xl font-extrabold text-emerald-600 dark:text-emerald-400 tabular-nums">0m</p>
+          </div>
+          <div class="rounded-2xl bg-slate-50 dark:bg-surface-elevated/80 border border-slate-200/70 dark:border-surface-border p-3 sm:p-3.5">
+            <p class="text-[11px] font-medium text-slate-500 dark:text-slate-400">Interrupções</p>
+            <p id="metric-interruptions" class="mt-1 text-lg sm:text-xl font-extrabold text-amber-600 dark:text-amber-400 tabular-nums">0</p>
+            <p id="metric-paused-time" class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">0m pausado</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Lista Cronológica de Trechos e Interrupções -->
+      <div class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5 space-y-4">
+        <div class="flex items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Trechos & Interrupções</h2>
+          <button
+            id="btn-add-segment"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-indigo-600/10 hover:bg-indigo-600/20 text-indigo-600 dark:text-indigo-400 text-xs font-bold transition-colors"
+          >
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" d="M12 5v14M5 12h14"></path>
+            </svg>
+            <span>Adicionar trecho</span>
+          </button>
+        </div>
+
+        <div id="timeline-list" class="space-y-2.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 2: ROTINA                                             -->
+    <!-- ========================================================= -->
+    <section id="view-rotina" class="hidden space-y-5">
+      <!-- Meta Diária -->
+      <div class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h2 class="text-base font-bold">Meta Diária de Trabalho</h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+              Soma planejada na rotina: <strong id="routine-planned-sum" class="text-indigo-600 dark:text-indigo-400">8h 30m</strong>
+            </p>
+          </div>
+          <div class="flex items-center gap-2">
+            <input
+              id="input-daily-goal"
+              type="time"
+              value="08:30"
+              class="px-3.5 py-2 rounded-xl bg-slate-100 dark:bg-surface-elevated border border-slate-200 dark:border-surface-border text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+      </div>
+
+      <!-- Blocos da Rotina -->
+      <div class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Blocos Planejados</h2>
+          <div class="flex items-center gap-2">
+            <button
+              id="btn-reset-routine"
+              type="button"
+              class="px-3 py-2 rounded-xl text-xs font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors"
+            >
+              Restaurar padrão
+            </button>
+            <button
+              id="btn-add-routine-block"
+              type="button"
+              class="inline-flex items-center gap-1 px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-bold transition-colors"
+            >
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" d="M12 5v14M5 12h14"></path>
+              </svg>
+              <span>Novo bloco</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="routine-list" class="space-y-2.5">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- ABA 3: HISTÓRICO                                          -->
+    <!-- ========================================================= -->
+    <section id="view-historico" class="hidden space-y-5">
+      <div class="rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-sm font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">Dias Registrados</h2>
+          <span id="history-count" class="text-xs font-medium text-slate-500 dark:text-slate-400">0 dias</span>
+        </div>
+
+        <div id="history-list" class="space-y-3">
+          <!-- Renderizado via JS -->
+        </div>
+      </div>
+
+      <!-- Backup JSON -->
+      <div class="rounded-2xl bg-white/70 dark:bg-surface-card/70 border border-slate-200 dark:border-surface-border p-4 flex flex-wrap items-center justify-between gap-3">
+        <div class="text-xs text-slate-500 dark:text-slate-400">
+          Seus dados ficam salvos localmente neste navegador.
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            id="btn-export-json"
+            type="button"
+            class="px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-surface-elevated hover:bg-slate-200 dark:hover:bg-surface-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors"
+          >
+            Exportar Backup (JSON)
+          </button>
+          <label class="cursor-pointer px-3 py-1.5 rounded-xl bg-slate-100 dark:bg-surface-elevated hover:bg-slate-200 dark:hover:bg-surface-border text-xs font-semibold text-slate-700 dark:text-slate-200 transition-colors">
+            Importar Backup (JSON)
+            <input id="input-import-json" type="file" accept="application/json" class="hidden" />
+          </label>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: ADICIONAR / EDITAR TRECHO OU INTERRUPÇÃO           -->
+  <!-- ========================================================= -->
+  <div id="entry-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 id="entry-modal-title" class="text-lg font-bold">Adicionar Trecho</h3>
+        <button type="button" id="btn-close-entry-modal" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-500">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <form id="entry-form" class="space-y-4">
+        <input type="hidden" id="entry-id" />
+        <input type="hidden" id="entry-type" value="work" />
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="entry-start" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Hora início</label>
+            <input
+              id="entry-start"
+              type="time"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-surface-elevated border border-slate-200 dark:border-surface-border text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+          <div>
+            <label for="entry-end" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Hora fim</label>
+            <input
+              id="entry-end"
+              type="time"
+              required
+              class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-surface-elevated border border-slate-200 dark:border-surface-border text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-indigo-500"
+            />
+          </div>
+        </div>
+
+        <div>
+          <label id="entry-note-label" for="entry-note" class="block text-xs font-semibold text-slate-600 dark:text-slate-300 mb-1.5">Nota (opcional)</label>
+          <input
+            id="entry-note"
+            type="text"
+            placeholder="Ex: Relatório mensal, revisão de código..."
+            class="w-full px-3.5 py-2.5 rounded-xl bg-slate-100 dark:bg-surface-elevated border border-slate-200 dark:border-surface-border text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
+          />
+        </div>
+
+        <p id="entry-error" class="hidden text-xs font-semibold text-rose-500"></p>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button
+            type="button"
+            id="btn-cancel-entry-modal"
+            class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-colors"
+          >
+            Salvar
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: CONFIRMAÇÃO GENÉRICA (SEM alert/confirm NATIVO)    -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-sm rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-6 shadow-2xl space-y-4">
+      <h3 id="confirm-title" class="text-base font-bold">Confirmar ação</h3>
+      <p id="confirm-message" class="text-sm text-slate-600 dark:text-slate-300">Deseja continuar?</p>
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button
+          id="btn-confirm-cancel"
+          type="button"
+          class="px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors"
+        >
+          Cancelar
+        </button>
+        <button
+          id="btn-confirm-ok"
+          type="button"
+          class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-sm font-bold transition-colors"
+        >
+          Confirmar
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast de Feedback -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-2xl bg-slate-900 dark:bg-white text-white dark:text-slate-900 text-xs sm:text-sm font-semibold shadow-xl">
+      Salvo!
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DA APLICAÇÃO (JavaScript)                          -->
+  <!-- ========================================================= -->
+  <script>
+    (function () {
+      'use strict';
+
+      // Chaves de armazenamento no localStorage
+      const STORAGE_KEYS = {
+        DAYS: 'rotina_app_days_v1',
+        ROUTINE: 'rotina_app_routine_v1',
+        GOAL_MIN: 'rotina_app_goal_min_v1',
+        ACTIVE_SESSION: 'rotina_app_active_session_v1',
+        THEME: 'rotina_app_theme_v1',
+      };
+
+      // Rotina padrão solicitada
+      const DEFAULT_ROUTINE = [
+        { id: 'r1', start: '05:30', end: '06:30', title: 'Café e leitura', category: 'Pessoal' },
+        { id: 'r2', start: '06:30', end: '09:00', title: 'Trabalho — Bloco 1', category: 'Trabalho' },
+        { id: 'r3', start: '09:00', end: '10:00', title: 'Assuntos pessoais', category: 'Pessoal' },
+        { id: 'r4', start: '10:00', end: '12:00', title: 'Trabalho — Bloco 2', category: 'Trabalho' },
+        { id: 'r5', start: '12:00', end: '13:00', title: 'Almoço', category: 'Pausa' },
+        { id: 'r6', start: '13:00', end: '17:00', title: 'Trabalho — Bloco 3 (pode esticar até 18h)', category: 'Trabalho' },
+      ];
+      const DEFAULT_GOAL_MIN = 510; // 8h 30m
+
+      // Estado em memória
+      let state = {
+        activeTab: 'hoje',
+        selectedDateKey: getTodayKey(),
+        days: {},
+        routine: [],
+        goalMin: DEFAULT_GOAL_MIN,
+        session: {
+          status: 'idle', // 'idle' | 'working' | 'paused'
+          startTime: null, // timestamp ms
+          reason: '',
+          dateKey: null,
+        },
+      };
+
+      let confirmCallback = null;
+      let toastTimer = null;
+
+      // =========================================================
+      // UTILITÁRIOS DE DATA E TEMPO (PRECISÃO EXATA EM MINUTOS)
+      // =========================================================
+
+      function getTodayKey() {
+        const d = new Date();
+        return formatDateKey(d);
+      }
+
+      function formatDateKey(date) {
+        const y = date.getFullYear();
+        const m = String(date.getMonth() + 1).padStart(2, '0');
+        const day = String(date.getDate()).padStart(2, '0');
+        return `${y}-${m}-${day}`;
+      }
+
+      function parseDateKey(key) {
+        const [y, m, d] = key.split('-').map(Number);
+        return new Date(y, m - 1, d);
+      }
+
+      function addDaysToKey(key, delta) {
+        const d = parseDateKey(key);
+        d.setDate(d.getDate() + delta);
+        return formatDateKey(d);
+      }
+
+      function formatFriendlyDate(key) {
+        const today = getTodayKey();
+        const d = parseDateKey(key);
+        const formatted = d.toLocaleDateString('pt-BR', {
+          weekday: 'short',
+          day: '2-digit',
+          month: 'short',
+          year: 'numeric',
+        }).replace(/\./g, '');
+        if (key === today) return `Hoje • ${formatted}`;
+        return formatted;
+      }
+
+      function timeStrToMinutes(str) {
+        if (!str || !str.includes(':')) return 0;
+        const [h, m] = str.split(':').map(Number);
+        return (h * 60) + m;
+      }
+
+      function minutesToTimeStr(totalMin) {
+        const clamped = Math.max(0, Math.min(1439, Math.round(totalMin)));
+        const h = Math.floor(clamped / 60);
+        const m = clamped % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+      }
+
+      function timestampToTimeStr(ts) {
+        const d = new Date(ts);
+        return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      }
+
+      function formatDurationMin(totalMin) {
+        const mins = Math.max(0, Math.round(totalMin));
+        const h = Math.floor(mins / 60);
+        const m = mins % 60;
+        if (h === 0) return `${m}m`;
+        if (m === 0) return `${h}h`;
+        return `${h}h ${String(m).padStart(2, '0')}m`;
+      }
+
+      function formatStopwatch(ms) {
+        const totalSec = Math.max(0, Math.floor(ms / 1000));
+        const h = Math.floor(totalSec / 3600);
+        const m = Math.floor((totalSec % 3600) / 60);
+        const s = totalSec % 60;
+        return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function generateId() {
+        return 'id_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+      }
+
+      // =========================================================
+      // PERSISTÊNCIA (localStorage)
+      // =========================================================
+
+      function loadState() {
+        try {
+          const savedDays = localStorage.getItem(STORAGE_KEYS.DAYS);
+          if (savedDays) state.days = JSON.parse(savedDays) || {};
+
+          const savedRoutine = localStorage.getItem(STORAGE_KEYS.ROUTINE);
+          state.routine = savedRoutine ? JSON.parse(savedRoutine) : structuredClone(DEFAULT_ROUTINE);
+
+          const savedGoal = localStorage.getItem(STORAGE_KEYS.GOAL_MIN);
+          state.goalMin = savedGoal ? Number(savedGoal) : DEFAULT_GOAL_MIN;
+
+          const savedSession = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+          if (savedSession) {
+            const parsed = JSON.parse(savedSession);
+            if (parsed && parsed.status && parsed.status !== 'idle' && parsed.startTime) {
+              state.session = parsed;
+            }
+          }
+
+          const savedTheme = localStorage.getItem(STORAGE_KEYS.THEME);
+          if (savedTheme === 'light') {
+            document.documentElement.classList.remove('dark');
+          } else {
+            document.documentElement.classList.add('dark');
+          }
+          updateThemeColorMeta();
+        } catch (err) {
+          console.error('Erro ao carregar dados do localStorage:', err);
+          state.routine = structuredClone(DEFAULT_ROUTINE);
+        }
+      }
+
+      // =========================================================
+      // PWA: GERAÇÃO DE ÍCONES PNG (CANVAS) E MANIFEST DINÂMICO
+      // =========================================================
+
+      function updateThemeColorMeta() {
+        const isDark = document.documentElement.classList.contains('dark');
+        const meta = document.getElementById('meta-theme-color');
+        if (meta) {
+          meta.setAttribute('content', isDark ? '#111318' : '#f8fafc');
+        }
+      }
+
+      function renderAppIconPng(size) {
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return '';
+
+        const r = size * 0.24;
+
+        // Fundo com gradiente índigo Material 3 e cantos arredondados
+        const grad = ctx.createLinearGradient(0, 0, size, size);
+        grad.addColorStop(0, '#4F46E5');
+        grad.addColorStop(1, '#1E1B4B');
+
+        ctx.beginPath();
+        ctx.moveTo(r, 0);
+        ctx.arcTo(size, 0, size, size, r);
+        ctx.arcTo(size, size, 0, size, r);
+        ctx.arcTo(0, size, 0, 0, r);
+        ctx.arcTo(0, 0, size, 0, r);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        const cx = size / 2;
+        const cy = size / 2;
+        const ringRadius = size * 0.31;
+        const ringWidth = size * 0.08;
+
+        // Anel base translúcido
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, 0, Math.PI * 2);
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = ringWidth;
+        ctx.stroke();
+
+        // Arco de progresso (foco)
+        ctx.beginPath();
+        ctx.arc(cx, cy, ringRadius, -Math.PI / 2, Math.PI * 0.85);
+        ctx.strokeStyle = '#A5B4FC';
+        ctx.lineWidth = ringWidth;
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Ponteiros do cronômetro
+        ctx.beginPath();
+        ctx.moveTo(cx, cy - ringRadius * 0.55);
+        ctx.lineTo(cx, cy);
+        ctx.lineTo(cx + ringRadius * 0.38, cy + ringRadius * 0.22);
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = size * 0.065;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+
+        return canvas.toDataURL('image/png');
+      }
+
+      function initPwaAssets() {
+        try {
+          const icon180 = renderAppIconPng(180);
+          const icon512 = renderAppIconPng(512);
+
+          const appleLink = document.getElementById('apple-touch-icon-link');
+          if (appleLink && icon180) {
+            appleLink.setAttribute('href', icon180);
+          }
+
+          const isDark = document.documentElement.classList.contains('dark');
+          const manifest = {
+            name: 'Controle de Tempo da Rotina',
+            short_name: 'Rotina',
+            description: 'Controle diário de blocos de trabalho, pausas e meta de foco.',
+            start_url: '.',
+            display: 'standalone',
+            background_color: isDark ? '#111318' : '#f8fafc',
+            theme_color: isDark ? '#111318' : '#f8fafc',
+            icons: [
+              { src: icon180, sizes: '180x180', type: 'image/png', purpose: 'any' },
+              { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any maskable' },
+            ],
+          };
+
+          const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+          const manifestUrl = URL.createObjectURL(blob);
+          const manifestLink = document.getElementById('pwa-manifest-link');
+          if (manifestLink) {
+            manifestLink.setAttribute('href', manifestUrl);
+          }
+        } catch (err) {
+          console.error('Erro ao inicializar recursos PWA:', err);
+        }
+      }
+
+      function saveDays() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.DAYS, JSON.stringify(state.days));
+        } catch (err) {
+          console.error('Erro ao salvar dias:', err);
+        }
+      }
+
+      function saveRoutine() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ROUTINE, JSON.stringify(state.routine));
+          localStorage.setItem(STORAGE_KEYS.GOAL_MIN, String(state.goalMin));
+        } catch (err) {
+          console.error('Erro ao salvar rotina:', err);
+        }
+      }
+
+      function saveSession() {
+        try {
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(state.session));
+        } catch (err) {
+          console.error('Erro ao salvar sessão:', err);
+        }
+      }
+
+      function getDayRecord(dateKey) {
+        if (!state.days[dateKey]) {
+          state.days[dateKey] = { segments: [], interruptions: [] };
+        }
+        return state.days[dateKey];
+      }
+
+      // =========================================================
+      // CÁLCULOS DE MÉTRICAS DO DIA
+      // =========================================================
+
+      function computeDayMetrics(dateKey) {
+        const record = state.days[dateKey] || { segments: [], interruptions: [] };
+        let totalWorkedMin = 0;
+        let longestBlockMin = 0;
+        let totalPausedMin = 0;
+
+        for (const seg of record.segments) {
+          const dur = Math.max(0, timeStrToMinutes(seg.end) - timeStrToMinutes(seg.start));
+          totalWorkedMin += dur;
+          if (dur > longestBlockMin) longestBlockMin = dur;
+        }
+
+        for (const intr of record.interruptions) {
+          const dur = Math.max(0, timeStrToMinutes(intr.end) - timeStrToMinutes(intr.start));
+          totalPausedMin += dur;
+        }
+
+        // Soma tempo em andamento se estiver trabalhando ou pausado hoje
+        const isToday = dateKey === getTodayKey();
+        if (isToday && state.session.status === 'working' && state.session.startTime) {
+          const liveMin = Math.floor((Date.now() - state.session.startTime) / 60000);
+          totalWorkedMin += liveMin;
+          if (liveMin > longestBlockMin) longestBlockMin = liveMin;
+        } else if (isToday && state.session.status === 'paused' && state.session.startTime) {
+          const livePauseMin = Math.floor((Date.now() - state.session.startTime) / 60000);
+          totalPausedMin += livePauseMin;
+        }
+
+        return {
+          totalWorkedMin,
+          longestBlockMin,
+          totalPausedMin,
+          interruptionCount: record.interruptions.length,
+        };
+      }
+
+      // =========================================================
+      // AÇÕES DO CRONÔMETRO
+      // =========================================================
+
+      function startWork() {
+        const today = getTodayKey();
+        state.selectedDateKey = today;
+        state.session = {
+          status: 'working',
+          startTime: Date.now(),
+          reason: '',
+          dateKey: today,
+        };
+        saveSession();
+        renderAll();
+        showToast('Bloco de trabalho iniciado!');
+      }
+
+      function finalizeCurrentWorkSegment() {
+        if (state.session.status !== 'working' || !state.session.startTime) return;
+        const now = Date.now();
+        const dateKey = state.session.dateKey || getTodayKey();
+        const startStr = timestampToTimeStr(state.session.startTime);
+        let endStr = timestampToTimeStr(now);
+
+        // Garante que o horário final seja >= inicial
+        const startMin = timeStrToMinutes(startStr);
+        let endMin = timeStrToMinutes(endStr);
+        if (endMin < startMin) {
+          endMin = 1439; // 23:59 caso tenha virado a meia-noite
+          endStr = minutesToTimeStr(endMin);
+        }
+
+        const record = getDayRecord(dateKey);
+        record.segments.push({
+          id: generateId(),
+          start: startStr,
+          end: endStr,
+          note: '',
+        });
+        saveDays();
+      }
+
+      function finalizeCurrentPause() {
+        if (state.session.status !== 'paused' || !state.session.startTime) return;
+        const now = Date.now();
+        const dateKey = state.session.dateKey || getTodayKey();
+        const startStr = timestampToTimeStr(state.session.startTime);
+        let endStr = timestampToTimeStr(now);
+
+        const startMin = timeStrToMinutes(startStr);
+        let endMin = timeStrToMinutes(endStr);
+        if (endMin < startMin) {
+          endMin = 1439;
+          endStr = minutesToTimeStr(endMin);
+        }
+
+        const reasonInput = document.getElementById('pause-reason-input');
+        const reason = (reasonInput ? reasonInput.value : state.session.reason || '').trim();
+
+        const record = getDayRecord(dateKey);
+        record.interruptions.push({
+          id: generateId(),
+          start: startStr,
+          end: endStr,
+          reason,
+        });
+        saveDays();
+      }
+
+      function pauseWork() {
+        finalizeCurrentWorkSegment();
+        const today = getTodayKey();
+        state.session = {
+          status: 'paused',
+          startTime: Date.now(),
+          reason: '',
+          dateKey: today,
+        };
+        saveSession();
+        const reasonInput = document.getElementById('pause-reason-input');
+        if (reasonInput) reasonInput.value = '';
+        renderAll();
+        showToast('Trecho salvo. Em pausa.');
+      }
+
+      function stopWork() {
+        finalizeCurrentWorkSegment();
+        state.session = { status: 'idle', startTime: null, reason: '', dateKey: null };
+        saveSession();
+        renderAll();
+        showToast('Bloco de trabalho encerrado e salvo!');
+      }
+
+      function resumeWork() {
+        finalizeCurrentPause();
+        const today = getTodayKey();
+        state.selectedDateKey = today;
+        state.session = {
+          status: 'working',
+          startTime: Date.now(),
+          reason: '',
+          dateKey: today,
+        };
+        saveSession();
+        renderAll();
+        showToast('Interrupção registrada. Trabalho retomado!');
+      }
+
+      function stopPauseWithoutResume() {
+        finalizeCurrentPause();
+        state.session = { status: 'idle', startTime: null, reason: '', dateKey: null };
+        saveSession();
+        renderAll();
+        showToast('Interrupção registrada. Sessão encerrada.');
+      }
+
+      // =========================================================
+      // RENDERIZAÇÃO: RELÓGIO E BLOCO ATUAL DA ROTINA
+      // =========================================================
+
+      function updateClockAndTimer() {
+        const now = new Date();
+        const clockEl = document.getElementById('header-clock');
+        if (clockEl) {
+          clockEl.textContent = now.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        // Atualiza bloco planejado atual
+        const nowMin = now.getHours() * 60 + now.getMinutes();
+        let currentBlock = null;
+        for (const b of state.routine) {
+          const s = timeStrToMinutes(b.start);
+          const e = timeStrToMinutes(b.end);
+          if (nowMin >= s && nowMin < e) {
+            currentBlock = b;
+            break;
+          }
+        }
+        const routineLabel = document.getElementById('current-routine-label');
+        if (routineLabel) {
+          if (currentBlock) {
+            routineLabel.textContent = `Agora na rotina: ${currentBlock.title} (${currentBlock.start} – ${currentBlock.end})`;
+          } else {
+            routineLabel.textContent = 'Agora na rotina: Horário livre';
+          }
+        }
+
+        // Atualiza cronômetro
+        const timerEl = document.getElementById('timer-display');
+        if (timerEl) {
+          if (state.session.status === 'idle' || !state.session.startTime) {
+            timerEl.textContent = '00:00:00';
+          } else {
+            const elapsed = Date.now() - state.session.startTime;
+            timerEl.textContent = formatStopwatch(elapsed);
+          }
+        }
+
+        // Atualiza métricas em tempo real se estiver trabalhando hoje
+        if (state.session.status === 'working' && state.selectedDateKey === getTodayKey()) {
+          renderDaySummary();
+        }
+      }
+
+      // =========================================================
+      // RENDERIZAÇÃO: ABA HOJE
+      // =========================================================
+
+      function renderTodayView() {
+        const today = getTodayKey();
+        const isToday = state.selectedDateKey === today;
+
+        // Cabeçalho de data
+        document.getElementById('selected-date-label').textContent = formatFriendlyDate(state.selectedDateKey);
+        document.getElementById('btn-go-today').classList.toggle('hidden', isToday);
+        document.getElementById('other-day-banner').classList.toggle('hidden', isToday);
+
+        // Cartão de foco (visível em Hoje, oculto se estiver vendo outro dia)
+        const focusCard = document.getElementById('focus-card');
+        focusCard.classList.toggle('hidden', !isToday);
+
+        if (isToday) {
+          const badge = document.getElementById('status-badge');
+          const dot = document.getElementById('status-dot');
+          const statusText = document.getElementById('status-text');
+          const subtitle = document.getElementById('timer-subtitle');
+          const pauseBox = document.getElementById('pause-reason-box');
+
+          const ctrlIdle = document.getElementById('controls-idle');
+          const ctrlWork = document.getElementById('controls-working');
+          const ctrlPause = document.getElementById('controls-paused');
+
+          ctrlIdle.classList.toggle('hidden', state.session.status !== 'idle');
+          ctrlWork.classList.toggle('hidden', state.session.status !== 'working');
+          ctrlPause.classList.toggle('hidden', state.session.status !== 'paused');
+          pauseBox.classList.toggle('hidden', state.session.status !== 'paused');
+
+          if (state.session.status === 'working') {
+            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400';
+            dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+            statusText.textContent = 'Em Foco';
+            subtitle.textContent = `Iniciado às ${timestampToTimeStr(state.session.startTime)}`;
+          } else if (state.session.status === 'paused') {
+            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-amber-500/15 text-amber-600 dark:text-amber-400';
+            dot.className = 'w-2 h-2 rounded-full bg-amber-500 animate-pulse';
+            statusText.textContent = 'Em Pausa';
+            subtitle.textContent = `Pausado às ${timestampToTimeStr(state.session.startTime)}`;
+            const reasonInput = document.getElementById('pause-reason-input');
+            if (reasonInput && document.activeElement !== reasonInput) {
+              reasonInput.value = state.session.reason || '';
+            }
+          } else {
+            badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-200/80 dark:bg-surface-elevated text-slate-600 dark:text-slate-300';
+            dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+            statusText.textContent = 'Aguardando';
+            subtitle.textContent = 'Pronto para iniciar seu próximo bloco de foco';
+          }
+        }
+
+        renderDaySummary();
+        renderTimeline();
+      }
+
+      function renderDaySummary() {
+        const metrics = computeDayMetrics(state.selectedDateKey);
+        const goal = Math.max(1, state.goalMin);
+        const pct = Math.min(100, Math.round((metrics.totalWorkedMin / goal) * 100));
+        const diff = goal - metrics.totalWorkedMin;
+
+        document.getElementById('goal-status-text').textContent = `Meta: ${formatDurationMin(goal)}`;
+        document.getElementById('goal-percent-label').textContent = `${pct}% da meta`;
+        document.getElementById('goal-progress-bar').style.width = `${pct}%`;
+
+        const remLabel = document.getElementById('goal-remaining-label');
+        if (diff > 0) {
+          remLabel.textContent = `Faltam ${formatDurationMin(diff)}`;
+          remLabel.className = 'text-slate-500 dark:text-slate-400';
+        } else if (diff === 0) {
+          remLabel.textContent = 'Meta atingida!';
+          remLabel.className = 'text-emerald-600 dark:text-emerald-400 font-semibold';
+        } else {
+          remLabel.textContent = `+${formatDurationMin(Math.abs(diff))} acima da meta`;
+          remLabel.className = 'text-emerald-600 dark:text-emerald-400 font-semibold';
+        }
+
+        document.getElementById('metric-total-worked').textContent = formatDurationMin(metrics.totalWorkedMin);
+        document.getElementById('metric-longest-block').textContent = formatDurationMin(metrics.longestBlockMin);
+        document.getElementById('metric-interruptions').textContent = String(metrics.interruptionCount);
+        const pausedEl = document.getElementById('metric-paused-time');
+        if (pausedEl) {
+          pausedEl.textContent = `${formatDurationMin(metrics.totalPausedMin)} pausado`;
+        }
+      }
+
+      function renderTimeline() {
+        const container = document.getElementById('timeline-list');
+        const record = state.days[state.selectedDateKey] || { segments: [], interruptions: [] };
+
+        // Combina e ordena cronologicamente
+        const items = [
+          ...record.segments.map((s) => ({ ...s, type: 'work' })),
+          ...record.interruptions.map((i) => ({ ...i, type: 'pause' })),
+        ].sort((a, b) => timeStrToMinutes(a.start) - timeStrToMinutes(b.start));
+
+        if (items.length === 0) {
+          container.innerHTML = `
+            <div class="text-center py-8 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-surface-border">
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Nenhum trecho registrado neste dia.</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Inicie o cronômetro ou adicione um trecho manualmente.</p>
+            </div>
+          `;
+          return;
+        }
+
+        container.innerHTML = items.map((item) => {
+          const durMin = Math.max(0, timeStrToMinutes(item.end) - timeStrToMinutes(item.start));
+          const durText = formatDurationMin(durMin);
+
+          if (item.type === 'work') {
+            return `
+              <div class="flex items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200/80 dark:border-surface-border">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-2.5 h-2.5 rounded-full bg-emerald-500 mt-1.5 shrink-0"></div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-sm font-bold tabular-nums text-slate-900 dark:text-white">${item.start} – ${item.end}</span>
+                      <span class="px-2 py-0.5 rounded-lg text-xs font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-400 tabular-nums">${durText}</span>
+                    </div>
+                    ${item.note ? `<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 break-words">${escapeHtml(item.note)}</p>` : ''}
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-work" data-id="${item.id}" title="Editar trecho" class="p-2 rounded-xl hover:bg-slate-200 dark:hover:bg-surface-border text-slate-500 dark:text-slate-400 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                  </button>
+                  <button type="button" data-action="delete-work" data-id="${item.id}" title="Excluir trecho" class="p-2 rounded-xl hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          } else {
+            return `
+              <div class="flex items-center justify-between gap-3 p-3 rounded-2xl bg-amber-500/5 border border-amber-500/20">
+                <div class="flex items-start gap-3 min-w-0">
+                  <div class="w-2.5 h-2.5 rounded-full bg-amber-500 mt-1.5 shrink-0"></div>
+                  <div class="min-w-0">
+                    <div class="flex flex-wrap items-center gap-2">
+                      <span class="text-xs font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">Interrupção</span>
+                      <span class="text-xs font-bold tabular-nums text-slate-700 dark:text-slate-300">${item.start} – ${item.end}</span>
+                      <span class="px-2 py-0.5 rounded-lg text-[11px] font-bold bg-amber-500/15 text-amber-700 dark:text-amber-300 tabular-nums">${durText}</span>
+                    </div>
+                    <p class="text-xs text-slate-600 dark:text-slate-400 mt-0.5 break-words">
+                      ${item.reason ? escapeHtml(item.reason) : '<span class="italic opacity-70">Sem motivo anotado</span>'}
+                    </p>
+                  </div>
+                </div>
+                <div class="flex items-center gap-1 shrink-0">
+                  <button type="button" data-action="edit-pause" data-id="${item.id}" title="Editar interrupção" class="p-2 rounded-xl hover:bg-amber-500/15 text-slate-500 dark:text-slate-400 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
+                  </button>
+                  <button type="button" data-action="delete-pause" data-id="${item.id}" title="Excluir interrupção" class="p-2 rounded-xl hover:bg-rose-500/15 text-slate-500 hover:text-rose-500 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                  </button>
+                </div>
+              </div>
+            `;
+          }
+        }).join('');
+      }
+
+      // =========================================================
+      // RENDERIZAÇÃO: ABA ROTINA
+      // =========================================================
+
+      function renderRoutineView() {
+        document.getElementById('input-daily-goal').value = minutesToTimeStr(state.goalMin);
+
+        // Calcula soma das horas planejadas de Trabalho
+        let plannedWorkMin = 0;
+        for (const b of state.routine) {
+          if (b.category === 'Trabalho') {
+            const dur = Math.max(0, timeStrToMinutes(b.end) - timeStrToMinutes(b.start));
+            plannedWorkMin += dur;
+          }
+        }
+        document.getElementById('routine-planned-sum').textContent = formatDurationMin(plannedWorkMin);
+
+        const list = document.getElementById('routine-list');
+        if (state.routine.length === 0) {
+          list.innerHTML = `<p class="text-sm text-slate-500 text-center py-6">Nenhum bloco configurado.</p>`;
+          return;
+        }
+
+        list.innerHTML = state.routine.map((block, index) => {
+          const catColor =
+            block.category === 'Trabalho'
+              ? 'border-l-indigo-500'
+              : block.category === 'Pausa'
+              ? 'border-l-amber-500'
+              : 'border-l-emerald-500';
+
+          return `
+            <div class="p-3.5 rounded-2xl bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200 dark:border-surface-border border-l-4 ${catColor} space-y-2.5" data-routine-index="${index}">
+              <div class="flex flex-wrap items-center gap-2">
+                <input
+                  type="time"
+                  value="${block.start}"
+                  data-field="start"
+                  class="routine-input px-2.5 py-1.5 rounded-xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-xs font-bold tabular-nums"
+                />
+                <span class="text-xs text-slate-400">até</span>
+                <input
+                  type="time"
+                  value="${block.end}"
+                  data-field="end"
+                  class="routine-input px-2.5 py-1.5 rounded-xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-xs font-bold tabular-nums"
+                />
+                <select
+                  data-field="category"
+                  class="routine-input ml-auto px-2.5 py-1.5 rounded-xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-xs font-semibold"
+                >
+                  <option value="Trabalho" ${block.category === 'Trabalho' ? 'selected' : ''}>Trabalho</option>
+                  <option value="Pessoal" ${block.category === 'Pessoal' ? 'selected' : ''}>Pessoal</option>
+                  <option value="Pausa" ${block.category === 'Pausa' ? 'selected' : ''}>Pausa</option>
+                </select>
+                <button
+                  type="button"
+                  data-action="remove-routine"
+                  data-index="${index}"
+                  title="Remover bloco"
+                  class="p-1.5 rounded-xl hover:bg-rose-500/15 text-slate-400 hover:text-rose-500 transition-colors"
+                >
+                  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+              </div>
+              <input
+                type="text"
+                value="${escapeHtml(block.title)}"
+                data-field="title"
+                placeholder="Nome do bloco"
+                class="routine-input w-full px-3 py-2 rounded-xl bg-white dark:bg-surface-dark border border-slate-200 dark:border-surface-border text-sm font-medium focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
+            </div>
+          `;
+        }).join('');
+      }
+
+      // =========================================================
+      // RENDERIZAÇÃO: ABA HISTÓRICO
+      // =========================================================
+
+      function renderHistoryView() {
+        const list = document.getElementById('history-list');
+        const keys = Object.keys(state.days)
+          .filter((k) => {
+            const d = state.days[k];
+            return d && ((d.segments && d.segments.length > 0) || (d.interruptions && d.interruptions.length > 0));
+          })
+          .sort((a, b) => (a < b ? 1 : -1)); // Mais recente primeiro
+
+        document.getElementById('history-count').textContent = `${keys.length} ${keys.length === 1 ? 'dia' : 'dias'}`;
+
+        if (keys.length === 0) {
+          list.innerHTML = `
+            <div class="text-center py-10 px-4 rounded-2xl border border-dashed border-slate-300 dark:border-surface-border">
+              <p class="text-sm font-medium text-slate-500 dark:text-slate-400">Nenhum dia registrado ainda.</p>
+              <p class="text-xs text-slate-400 dark:text-slate-500 mt-1">Seus dias trabalhados aparecerão aqui automaticamente.</p>
+            </div>
+          `;
+          return;
+        }
+
+        const goal = Math.max(1, state.goalMin);
+
+        list.innerHTML = keys.map((key) => {
+          const m = computeDayMetrics(key);
+          const pct = Math.min(100, Math.round((m.totalWorkedMin / goal) * 100));
+          const metGoal = m.totalWorkedMin >= goal;
+
+          return `
+            <button
+              type="button"
+              data-history-date="${key}"
+              class="w-full text-left p-4 rounded-2xl bg-slate-50 dark:bg-surface-elevated/70 hover:bg-slate-100 dark:hover:bg-surface-elevated border border-slate-200 dark:border-surface-border transition-all space-y-2.5"
+            >
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-bold capitalize text-slate-900 dark:text-white">${formatFriendlyDate(key)}</span>
+                <span class="text-sm font-extrabold tabular-nums ${metGoal ? 'text-emerald-600 dark:text-emerald-400' : 'text-indigo-600 dark:text-indigo-400'}">
+                  ${formatDurationMin(m.totalWorkedMin)}
+                </span>
+              </div>
+              <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-surface-dark overflow-hidden">
+                <div class="h-full rounded-full ${metGoal ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width: ${pct}%"></div>
+              </div>
+              <div class="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400">
+                <span>${pct}% da meta</span>
+                <span>Maior foco: <strong class="text-slate-700 dark:text-slate-200">${formatDurationMin(m.longestBlockMin)}</strong> • Interrupções: <strong class="text-slate-700 dark:text-slate-200">${m.interruptionCount}</strong></span>
+              </div>
+            </button>
+          `;
+        }).join('');
+      }
+
+      // =========================================================
+      // NAVEGAÇÃO DE ABAS E RENDER GERAL
+      // =========================================================
+
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        document.getElementById('view-hoje').classList.toggle('hidden', tabName !== 'hoje');
+        document.getElementById('view-rotina').classList.toggle('hidden', tabName !== 'rotina');
+        document.getElementById('view-historico').classList.toggle('hidden', tabName !== 'historico');
+
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          const active = btn.dataset.tab === tabName;
+          if (active) {
+            btn.className = 'tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 bg-white dark:bg-surface-elevated text-indigo-600 dark:text-indigo-400 shadow-sm';
+          } else {
+            btn.className = 'tab-btn py-2.5 px-3 rounded-xl text-sm font-semibold transition-all flex items-center justify-center gap-1.5 text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-200';
+          }
+        });
+
+        renderAll();
+      }
+
+      function renderAll() {
+        renderTodayView();
+        renderRoutineView();
+        renderHistoryView();
+        updateClockAndTimer();
+      }
+
+      // =========================================================
+      // MODAIS (EDIÇÃO MANUAL & CONFIRMAÇÃO) E TOAST
+      // =========================================================
+
+      function openEntryModal(type, item = null) {
+        const modal = document.getElementById('entry-modal');
+        document.getElementById('entry-type').value = type;
+        document.getElementById('entry-id').value = item ? item.id : '';
+        document.getElementById('entry-error').classList.add('hidden');
+
+        if (type === 'work') {
+          document.getElementById('entry-modal-title').textContent = item ? 'Editar Trecho de Trabalho' : 'Adicionar Trecho de Trabalho';
+          document.getElementById('entry-note-label').textContent = 'Nota (opcional)';
+          document.getElementById('entry-note').placeholder = 'Ex: Relatório mensal, revisão...';
+          document.getElementById('entry-note').value = item ? (item.note || '') : '';
+        } else {
+          document.getElementById('entry-modal-title').textContent = 'Editar Interrupção';
+          document.getElementById('entry-note-label').textContent = 'Motivo da interrupção (opcional)';
+          document.getElementById('entry-note').placeholder = 'Ex: Reunião, mensagem...';
+          document.getElementById('entry-note').value = item ? (item.reason || '') : '';
+        }
+
+        document.getElementById('entry-start').value = item ? item.start : '06:30';
+        document.getElementById('entry-end').value = item ? item.end : '08:20';
+
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeEntryModal() {
+        const modal = document.getElementById('entry-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirm-title').textContent = title;
+        document.getElementById('confirm-message').textContent = message;
+        confirmCallback = onConfirm;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        confirmCallback = null;
+        const modal = document.getElementById('confirm-modal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        document.getElementById('toast-inner').textContent = msg;
+        toast.classList.remove('opacity-0', 'translate-y-2');
+        toast.classList.add('opacity-100', 'translate-y-0');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-2');
+          toast.classList.remove('opacity-100', 'translate-y-0');
+        }, 2600);
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================
+      // EVENT LISTENERS
+      // =========================================================
+
+      function bindEvents() {
+        // Alternar tema
+        document.getElementById('btn-theme-toggle').addEventListener('click', () => {
+          const isDark = document.documentElement.classList.toggle('dark');
+          localStorage.setItem(STORAGE_KEYS.THEME, isDark ? 'dark' : 'light');
+          updateThemeColorMeta();
+        });
+
+        // Abas
+        document.querySelectorAll('.tab-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        // Seletor de data
+        document.getElementById('btn-prev-day').addEventListener('click', () => {
+          state.selectedDateKey = addDaysToKey(state.selectedDateKey, -1);
+          renderTodayView();
+        });
+        document.getElementById('btn-next-day').addEventListener('click', () => {
+          state.selectedDateKey = addDaysToKey(state.selectedDateKey, 1);
+          renderTodayView();
+        });
+        const goToday = () => {
+          state.selectedDateKey = getTodayKey();
+          renderTodayView();
+        };
+        document.getElementById('btn-go-today').addEventListener('click', goToday);
+        document.getElementById('btn-banner-today').addEventListener('click', goToday);
+
+        // Controles do cronômetro
+        document.getElementById('btn-start-work').addEventListener('click', startWork);
+        document.getElementById('btn-pause-work').addEventListener('click', pauseWork);
+        document.getElementById('btn-stop-work').addEventListener('click', stopWork);
+        document.getElementById('btn-resume-work').addEventListener('click', resumeWork);
+        document.getElementById('btn-stop-pause').addEventListener('click', stopPauseWithoutResume);
+
+        // Campo de motivo da pausa + chips rápidos
+        const reasonInput = document.getElementById('pause-reason-input');
+        reasonInput.addEventListener('input', (e) => {
+          state.session.reason = e.target.value;
+          saveSession();
+        });
+        document.querySelectorAll('.reason-chip').forEach((chip) => {
+          chip.addEventListener('click', () => {
+            reasonInput.value = chip.dataset.chip;
+            state.session.reason = chip.dataset.chip;
+            saveSession();
+          });
+        });
+
+        // Botão + Adicionar trecho
+        document.getElementById('btn-add-segment').addEventListener('click', () => openEntryModal('work'));
+        document.getElementById('btn-close-entry-modal').addEventListener('click', closeEntryModal);
+        document.getElementById('btn-cancel-entry-modal').addEventListener('click', closeEntryModal);
+
+        // Salvar formulário do modal
+        document.getElementById('entry-form').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const type = document.getElementById('entry-type').value;
+          const id = document.getElementById('entry-id').value;
+          const start = document.getElementById('entry-start').value;
+          const end = document.getElementById('entry-end').value;
+          const note = document.getElementById('entry-note').value.trim();
+          const errEl = document.getElementById('entry-error');
+
+          if (timeStrToMinutes(end) <= timeStrToMinutes(start)) {
+            errEl.textContent = 'A hora de fim deve ser maior que a hora de início.';
+            errEl.classList.remove('hidden');
+            return;
+          }
+
+          const record = getDayRecord(state.selectedDateKey);
+          if (type === 'work') {
+            if (id) {
+              const idx = record.segments.findIndex((s) => s.id === id);
+              if (idx !== -1) record.segments[idx] = { id, start, end, note };
+            } else {
+              record.segments.push({ id: generateId(), start, end, note });
+            }
+          } else {
+            if (id) {
+              const idx = record.interruptions.findIndex((i) => i.id === id);
+              if (idx !== -1) record.interruptions[idx] = { id, start, end, reason: note };
+            }
+          }
+
+          saveDays();
+          closeEntryModal();
+          renderAll();
+          showToast('Registro salvo com sucesso!');
+        });
+
+        // Ações na lista de trechos/interrupções (delegação)
+        document.getElementById('timeline-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.dataset.action;
+          const id = btn.dataset.id;
+          const record = getDayRecord(state.selectedDateKey);
+
+          if (action === 'edit-work') {
+            const item = record.segments.find((s) => s.id === id);
+            if (item) openEntryModal('work', item);
+          } else if (action === 'delete-work') {
+            openConfirmModal('Excluir trecho', 'Deseja remover este trecho de trabalho?', () => {
+              record.segments = record.segments.filter((s) => s.id !== id);
+              saveDays();
+              renderAll();
+              showToast('Trecho excluído.');
+            });
+          } else if (action === 'edit-pause') {
+            const item = record.interruptions.find((i) => i.id === id);
+            if (item) openEntryModal('pause', item);
+          } else if (action === 'delete-pause') {
+            openConfirmModal('Excluir interrupção', 'Deseja remover esta interrupção?', () => {
+              record.interruptions = record.interruptions.filter((i) => i.id !== id);
+              saveDays();
+              renderAll();
+              showToast('Interrupção excluída.');
+            });
+          }
+        });
+
+        // Aba Rotina: Meta diária
+        document.getElementById('input-daily-goal').addEventListener('change', (e) => {
+          const mins = timeStrToMinutes(e.target.value);
+          if (mins > 0) {
+            state.goalMin = mins;
+            saveRoutine();
+            renderAll();
+            showToast('Meta diária atualizada!');
+          }
+        });
+
+        // Aba Rotina: Editar blocos
+        document.getElementById('routine-list').addEventListener('change', (e) => {
+          const input = e.target.closest('.routine-input');
+          if (!input) return;
+          const card = input.closest('[data-routine-index]');
+          const idx = Number(card.dataset.routineIndex);
+          const field = input.dataset.field;
+          if (state.routine[idx]) {
+            state.routine[idx][field] = input.value;
+            saveRoutine();
+            renderRoutineView();
+            updateClockAndTimer();
+          }
+        });
+
+        document.getElementById('routine-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action="remove-routine"]');
+          if (!btn) return;
+          const idx = Number(btn.dataset.index);
+          state.routine.splice(idx, 1);
+          saveRoutine();
+          renderRoutineView();
+          updateClockAndTimer();
+          showToast('Bloco removido.');
+        });
+
+        document.getElementById('btn-add-routine-block').addEventListener('click', () => {
+          state.routine.push({
+            id: generateId(),
+            start: '17:00',
+            end: '18:00',
+            title: 'Novo bloco',
+            category: 'Trabalho',
+          });
+          saveRoutine();
+          renderRoutineView();
+          showToast('Bloco adicionado!');
+        });
+
+        document.getElementById('btn-reset-routine').addEventListener('click', () => {
+          openConfirmModal('Restaurar rotina padrão', 'Isso substituirá seus blocos atuais e voltará a meta para 8h 30m.', () => {
+            state.routine = structuredClone(DEFAULT_ROUTINE);
+            state.goalMin = DEFAULT_GOAL_MIN;
+            saveRoutine();
+            renderAll();
+            showToast('Rotina padrão restaurada!');
+          });
+        });
+
+        // Aba Histórico: abrir dia
+        document.getElementById('history-list').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-history-date]');
+          if (!btn) return;
+          state.selectedDateKey = btn.dataset.historyDate;
+          switchTab('hoje');
+        });
+
+        // Exportar Backup JSON
+        document.getElementById('btn-export-json').addEventListener('click', () => {
+          const payload = {
+            version: 1,
+            exportedAt: new Date().toISOString(),
+            goalMin: state.goalMin,
+            routine: state.routine,
+            days: state.days,
+          };
+          const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `backup-rotina-${getTodayKey()}.json`;
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Backup exportado!');
+        });
+
+        // Importar Backup JSON
+        document.getElementById('input-import-json').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const data = JSON.parse(ev.target.result);
+              if (!data || typeof data !== 'object' || !data.days) {
+                showToast('Arquivo JSON inválido.');
+                return;
+              }
+              openConfirmModal('Importar backup', 'Os dados atuais serão substituídos pelos dados do arquivo.', () => {
+                state.days = data.days || {};
+                if (Array.isArray(data.routine)) state.routine = data.routine;
+                if (typeof data.goalMin === 'number') state.goalMin = data.goalMin;
+                saveDays();
+                saveRoutine();
+                renderAll();
+                showToast('Backup importado com sucesso!');
+              });
+            } catch (err) {
+              showToast('Erro ao ler o arquivo JSON.');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        // Modal de confirmação
+        document.getElementById('btn-confirm-cancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btn-confirm-ok').addEventListener('click', () => {
+          const cb = confirmCallback;
+          closeConfirmModal();
+          if (typeof cb === 'function') cb();
+        });
+      }
+
+      // =========================================================
+      // INICIALIZAÇÃO
+      // =========================================================
+
+      window.addEventListener('DOMContentLoaded', () => {
+        loadState();
+        initPwaAssets();
+        bindEvents();
+        switchTab('hoje');
+        // Atualiza relógio e cronômetro a cada 1 segundo
+        setInterval(updateClockAndTimer, 1000);
+      });
+    })();
+  </script>
+</body>
+</html>
