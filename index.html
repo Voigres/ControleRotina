@@ -514,6 +514,15 @@
     <footer class="mt-8 pt-4 text-center text-xs text-slate-500 dark:text-slate-400">
       Desenvolvido por <strong class="font-semibold text-slate-700 dark:text-slate-300">Sérgio Vieira</strong> •
       <a
+        href="https://github.com/Voigres/ControleRotina/blob/main/docs/MANUAL.md"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline"
+      >
+        Manual
+      </a>
+      •
+      <a
         href="https://github.com/Voigres/ControleRotina"
         target="_blank"
         rel="noopener noreferrer"
@@ -1895,5 +1904,86 @@
       });
     })();
   </script>
+
+  <!-- ========================================================= -->
+  <!-- BEGIN: MODAL DE BOAS-VINDAS (1º ACESSO)                   -->
+  <!-- Para remover, basta apagar tudo até o END abaixo.         -->
+  <!-- ========================================================= -->
+  <div id="welcome-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-6 shadow-2xl space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-indigo-600/15 dark:bg-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9"></circle>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 7v5l3 2"></path>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-base sm:text-lg font-bold leading-tight">Bem-vindo ao Controle de Tempo!</h3>
+          </div>
+        </div>
+        <button
+          id="btn-welcome-close"
+          type="button"
+          aria-label="Fechar"
+          class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-500 transition-colors"
+        >
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"></path>
+          </svg>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
+        Trabalhando de casa, eu estava perdendo a noção das horas e passando de 10h por dia. Criei este app para retomar o controle da minha rotina — e espero que ajude você também!
+      </p>
+
+      <ul class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200/80 dark:border-surface-border rounded-2xl p-3.5">
+        <li class="flex items-start gap-2">
+          <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
+          <span><strong>Cronômetro pela rotina:</strong> identifica automaticamente o bloco do horário atual (<em>Trabalho</em>, <em>Pessoal</em> ou <em>Pausa</em>).</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
+          <span><strong>Interrupções e meta:</strong> registre pausas com motivo e acompanhe sua meta diária em tempo real.</span>
+        </li>
+        <li class="flex items-start gap-2">
+          <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
+          <span><strong>100% local e instalável:</strong> seus dados ficam salvos só no navegador (com backup JSON) e você pode instalar no celular como app.</span>
+        </li>
+      </ul>
+
+      <button
+        id="btn-welcome-start"
+        type="button"
+        class="w-full py-3 px-4 rounded-2xl bg-indigo-600 hover:bg-indigo-500 active:scale-[0.99] text-white font-bold text-sm shadow-lg shadow-indigo-600/25 transition-all"
+      >
+        Começar a usar
+      </button>
+    </div>
+  </div>
+  <script>
+    (function () {
+      const WELCOME_KEY = 'controle_rotina_welcome_seen_v1';
+      window.addEventListener('DOMContentLoaded', () => {
+        try {
+          if (localStorage.getItem(WELCOME_KEY)) return;
+          const modal = document.getElementById('welcome-modal');
+          if (!modal) return;
+          modal.classList.remove('hidden');
+          modal.classList.add('flex');
+          const dismiss = () => {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            try { localStorage.setItem(WELCOME_KEY, '1'); } catch (_) {}
+          };
+          document.getElementById('btn-welcome-start')?.addEventListener('click', dismiss);
+          document.getElementById('btn-welcome-close')?.addEventListener('click', dismiss);
+        } catch (_) {}
+      });
+    })();
+  </script>
+  <!-- END: MODAL DE BOAS-VINDAS (1º ACESSO)                     -->
 </body>
 </html>

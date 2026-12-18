@@ -2,6 +2,10 @@
 
 Aplicativo web (**PWA**) leve e 100% local para acompanhar blocos da rotina diária, contabilizar horas trabalhadas e registrar interrupções ao longo do dia — sem necessidade de backend ou criação de conta.
 
+## Por que criei este projeto?
+
+Desenvolvi este site (que pode ser instalado como aplicativo no celular) inicialmente para uso próprio: por trabalhar em casa, eu estava perdendo o controle da minha carga horária e chegando a passar de 10h por dia. Como me ajudou bastante a organizar a rotina, decidi compartilhá-lo.
+
 ## Funcionalidades
 
 - **Cronômetro inteligente pela rotina**: lê o relógio do dispositivo e identifica automaticamente o bloco planejado para o horário atual (*Trabalho*, *Pessoal* ou *Pausa*), adaptando o botão de início e a cor conforme a categoria.
@@ -18,6 +22,8 @@ Aplicativo web (**PWA**) leve e 100% local para acompanhar blocos da rotina diá
 1. Acesse a versão publicada via HTTPS ou abra o arquivo `index.html` diretamente no navegador.
 2. Na aba **Rotina**, ajuste sua meta diária e os blocos planejados, se desejar.
 3. Na aba **Hoje**, clique no botão principal para iniciar o bloco correspondente ao horário atual.
+
+Para instruções detalhadas de todas as telas e recursos, consulte o [Manual de Operação](./docs/MANUAL.md).
 
 ## Contribuições
 
