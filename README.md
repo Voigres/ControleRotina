@@ -15,6 +15,8 @@ Desenvolvi este site (que pode ser instalado como aplicativo no celular) inicial
 - **Histórico e edição manual**: navegue entre dias anteriores, adicione ou edite trechos e pausas manualmente.
 - **Backup local em JSON**: todos os dados ficam salvos no `localStorage` do navegador, com suporte a exportar e importar backups em `.json`.
 - **Tema claro e escuro**: alternância rápida entre modo claro e modo escuro.
+- **Alertas de início de bloco (opcional)**: chave na aba Rotina que faz o celular vibrar, notificar e manter a tela acesa quando cada bloco começa.
+- **Português (padrão) e inglês**: botão `EN`/`PT` no cabeçalho; ao selecionar o inglês, o link do manual aponta para o [manual em inglês](./docs/MANUAL.en.md).
 - **Instalável como aplicativo (PWA)**: compatível com Android (Chrome/Edge) e iOS/iPadOS (Safari → *Compartilhar* → *Adicionar à Tela de Início*).
 
 ## Como usar
@@ -23,7 +25,7 @@ Desenvolvi este site (que pode ser instalado como aplicativo no celular) inicial
 2. Na aba **Rotina**, ajuste sua meta diária e os blocos planejados, se desejar.
 3. Na aba **Hoje**, clique no botão principal para iniciar o bloco correspondente ao horário atual.
 
-Para instruções detalhadas de todas as telas e recursos, consulte o [Manual de Operação](./docs/MANUAL.md).
+Para instruções detalhadas de todas as telas e recursos, consulte o [Manual de Operação](./docs/MANUAL.md) ([English manual](./docs/MANUAL.en.md)).
 
 ## Contribuições
 

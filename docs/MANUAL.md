@@ -1,5 +1,7 @@
 # Manual de Operação — Controle de Tempo da Rotina
 
+🇧🇷 **Português** | 🇺🇸 [English](./MANUAL.en.md)
+
 Este manual explica como usar todas as funcionalidades do **Controle de Tempo da Rotina** no dia a dia.
 
 ---
@@ -19,6 +21,7 @@ O aplicativo pode ser usado diretamente no navegador ou instalado na tela inicia
 
 No topo da tela você encontra:
 - **Relógio atual (24H):** usado para identificar automaticamente qual bloco da sua rotina está previsto para o momento.
+- **Botão de Idioma (`EN` / `PT`):** alterna toda a interface entre **português (padrão)** e **inglês**. A escolha fica salva, e o link **Manual** do rodapé aponta para o manual no idioma selecionado. Seus dados não são alterados pelo idioma.
 - **Botão de Tema (Lua / Sol):** alterna instantaneamente entre o **modo claro** e o **modo escuro**.
 - **Abas de navegação:** **Hoje**, **Rotina** e **Histórico**.
 
@@ -68,6 +71,12 @@ Exibe em tempo real:
 - **+ Novo bloco:** adiciona um novo bloco à lista.
 - **Remover bloco (`×`):** exclui o bloco selecionado.
 - **Restaurar padrão:** redefine a meta para **8h** e recarrega os blocos padrão da rotina.
+
+### Alertas de início de bloco
+Na parte superior de **Blocos Planejados** há uma **chave** para ativar os alertas (e um botão **`?`** que abre uma explicação):
+- **Ativada:** no minuto exato em que cada bloco planejado começa, o celular **vibra** e exibe uma **notificação** com o nome do bloco, e a **tela fica acesa** enquanto o app estiver aberto.
+- Ao ativar pela primeira vez, o navegador pede **permissão para notificações** — toque em *Permitir*. Use **Testar agora** (dentro do `?`) para conferir.
+- **Limitações:** não há servidor, então os avisos só funcionam com o app aberto (de preferência instalado na tela inicial). Modo *Não Perturbe* ou vibração desativada silenciam o aviso; iPhone/iPad não vibram pelo navegador; manter a tela acesa aumenta o consumo de bateria.
 
 ---
 

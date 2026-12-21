@@ -109,6 +109,16 @@
         </div>
       </div>
 
+      <div class="flex items-center gap-2 shrink-0">
+      <!-- Botão Alternar Idioma (PT/EN) — parte do módulo i18n.js -->
+      <button
+        type="button"
+        data-lang-toggle
+        data-no-i18n
+        title="Switch to English"
+        class="min-w-[2.75rem] p-2.5 rounded-2xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border text-xs font-bold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors"
+      >EN</button>
+
       <!-- Botão Alternar Tema -->
       <button
         id="btn-theme-toggle"
@@ -126,6 +136,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"></path>
         </svg>
       </button>
+      </div>
     </header>
 
     <!-- Navegação por Abas (Material Design 3 Segmented Style) -->
@@ -468,6 +479,32 @@
           </div>
         </div>
 
+        <!-- BEGIN ALERTAS: chave de alertas (módulo alerts.js) -->
+        <div class="rounded-2xl bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200/80 dark:border-surface-border px-3.5 py-3">
+          <div class="flex items-center gap-2.5">
+            <button
+              id="alerts-switch"
+              type="button"
+              role="switch"
+              aria-checked="false"
+              aria-labelledby="alerts-switch-label"
+              class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full bg-slate-300 dark:bg-surface-border transition-colors"
+            >
+              <span id="alerts-switch-knob" class="inline-block h-5 w-5 rounded-full bg-white shadow transition-transform" style="transform: translateX(0.125rem)"></span>
+            </button>
+            <span id="alerts-switch-label" class="text-sm font-semibold text-slate-800 dark:text-slate-100">Alertas de início de bloco</span>
+            <button
+              id="alerts-help"
+              type="button"
+              title="Como funciona"
+              aria-label="Como funciona"
+              class="w-6 h-6 rounded-full border border-slate-300 dark:border-surface-border text-xs font-bold text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-surface-border transition-colors flex items-center justify-center shrink-0"
+            >?</button>
+          </div>
+          <p id="alerts-status" class="hidden mt-2 text-[11px] leading-snug text-slate-500 dark:text-slate-400"></p>
+        </div>
+        <!-- END ALERTAS -->
+
         <div id="routine-list" class="space-y-2.5">
           <!-- Renderizado via JS -->
         </div>
@@ -514,6 +551,7 @@
     <footer class="mt-8 pt-4 text-center text-xs text-slate-500 dark:text-slate-400">
       Desenvolvido por <strong class="font-semibold text-slate-700 dark:text-slate-300">Sérgio Vieira</strong> •
       <a
+        id="link-manual"
         href="https://github.com/Voigres/ControleRotina/blob/main/docs/MANUAL.md"
         target="_blank"
         rel="noopener noreferrer"
@@ -720,7 +758,7 @@
       function formatFriendlyDate(key) {
         const today = getTodayKey();
         const d = parseDateKey(key);
-        const formatted = d.toLocaleDateString('pt-BR', {
+        const formatted = d.toLocaleDateString((window.AppI18n && window.AppI18n.locale()) || 'pt-BR', {
           weekday: 'short',
           day: '2-digit',
           month: 'short',
@@ -1612,6 +1650,12 @@
       // =========================================================
 
       function bindEvents() {
+        // Troca de idioma (i18n.js): re-renderiza com o novo locale
+        window.addEventListener('app:langchange', () => {
+          renderAll();
+          updateClockAndTimer();
+        });
+
         // Alternar tema
         document.getElementById('btn-theme-toggle').addEventListener('click', () => {
           const isDark = document.documentElement.classList.toggle('dark');
@@ -1669,8 +1713,9 @@
         });
         document.querySelectorAll('.reason-chip').forEach((chip) => {
           chip.addEventListener('click', () => {
-            reasonInput.value = chip.dataset.chip;
-            state.session.reason = chip.dataset.chip;
+            const chipText = chip.textContent.trim();
+            reasonInput.value = chipText;
+            state.session.reason = chipText;
             saveSession();
           });
         });
@@ -1896,6 +1941,7 @@
 
       window.addEventListener('DOMContentLoaded', () => {
         loadState();
+        window.AppRoutine = { get: () => state.routine }; // usado por alerts.js
         initPwaAssets();
         bindEvents();
         switchTab('hoje');
@@ -1923,6 +1969,14 @@
             <h3 class="text-base sm:text-lg font-bold leading-tight">Bem-vindo ao Controle de Tempo!</h3>
           </div>
         </div>
+        <div class="flex items-center gap-1 shrink-0">
+        <button
+          type="button"
+          data-lang-toggle
+          data-no-i18n
+          title="Switch to English"
+          class="px-2 py-1.5 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors"
+        >EN</button>
         <button
           id="btn-welcome-close"
           type="button"
@@ -1933,6 +1987,7 @@
             <path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"></path>
           </svg>
         </button>
+        </div>
       </div>
 
       <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
@@ -1942,15 +1997,15 @@
       <ul class="space-y-2 text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200/80 dark:border-surface-border rounded-2xl p-3.5">
         <li class="flex items-start gap-2">
           <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
-          <span><strong>Cronômetro pela rotina:</strong> identifica automaticamente o bloco do horário atual (<em>Trabalho</em>, <em>Pessoal</em> ou <em>Pausa</em>).</span>
+          <span data-i18n-html="welcome.b1"><strong>Cronômetro pela rotina:</strong> identifica automaticamente o bloco do horário atual (<em>Trabalho</em>, <em>Pessoal</em> ou <em>Pausa</em>).</span>
         </li>
         <li class="flex items-start gap-2">
           <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
-          <span><strong>Interrupções e meta:</strong> registre pausas com motivo e acompanhe sua meta diária em tempo real.</span>
+          <span data-i18n-html="welcome.b2"><strong>Interrupções e meta:</strong> registre pausas com motivo e acompanhe sua meta diária em tempo real.</span>
         </li>
         <li class="flex items-start gap-2">
           <span class="text-indigo-600 dark:text-indigo-400 font-bold">•</span>
-          <span><strong>100% local e instalável:</strong> seus dados ficam salvos só no navegador (com backup JSON) e você pode instalar no celular como app.</span>
+          <span data-i18n-html="welcome.b3"><strong>100% local e instalável:</strong> seus dados ficam salvos só no navegador (com backup JSON) e você pode instalar no celular como app.</span>
         </li>
       </ul>
 
@@ -1985,5 +2040,39 @@
     })();
   </script>
   <!-- END: MODAL DE BOAS-VINDAS (1º ACESSO)                     -->
+
+  <!-- BEGIN ALERTAS: modal de ajuda + módulo alerts.js (remova junto com a chave na aba Rotina) -->
+  <div id="alerts-help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl bg-white dark:bg-surface-card border border-slate-200 dark:border-surface-border p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between gap-3">
+        <h3 class="text-base sm:text-lg font-bold">Alertas de início de bloco</h3>
+        <button id="alerts-help-close" type="button" aria-label="Fechar" class="p-1.5 rounded-xl hover:bg-slate-100 dark:hover:bg-surface-elevated text-slate-500 transition-colors">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" d="M6 18L18 6M6 6l12 12"></path></svg>
+        </button>
+      </div>
+
+      <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-300 leading-relaxed">Quando ativado, o app avisa você no horário exato em que cada bloco da rotina começa.</p>
+
+      <ul class="space-y-2.5 text-xs sm:text-sm text-slate-700 dark:text-slate-200 bg-slate-50 dark:bg-surface-elevated/70 border border-slate-200/80 dark:border-surface-border rounded-2xl p-3.5 list-disc list-inside">
+        <li>Vibração e notificação: no início de cada bloco planejado, o celular vibra e exibe uma notificação com o nome do bloco.</li>
+        <li>Tela acesa: enquanto o app estiver aberto e os alertas ativos, a tela não apaga, para que o aviso não se perca.</li>
+        <li>Permissão: ao ativar, o navegador pede permissão para enviar notificações. Toque em "Permitir".</li>
+        <li>Mantenha o app aberto: não há servidor, então os alertas só funcionam com o app aberto (de preferência instalado na tela inicial). Se você fechá-lo, os avisos param.</li>
+        <li>Observações: o modo "Não Perturbe" ou a vibração desativada no sistema silenciam o aviso; iPhone/iPad não vibram pelo navegador; manter a tela acesa aumenta o consumo de bateria.</li>
+      </ul>
+
+      <p id="alerts-help-note" class="hidden text-xs leading-snug font-semibold text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-2xl p-3"></p>
+
+      <div class="flex items-center justify-end gap-2 pt-1">
+        <button id="alerts-help-test" type="button" class="px-4 py-2.5 rounded-xl text-sm font-semibold text-slate-600 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-surface-elevated transition-colors">Testar agora</button>
+        <button id="alerts-help-ok" type="button" onclick="document.getElementById('alerts-help-close').click()" class="px-5 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-sm font-bold shadow-md shadow-indigo-600/20 transition-colors">Entendi</button>
+      </div>
+    </div>
+  </div>
+  <script src="./alerts.js"></script>
+  <!-- END ALERTAS -->
+
+  <!-- Tradução PT/EN (módulo opcional; remova junto com i18n.js e os botões data-lang-toggle) -->
+  <script src="./i18n.js"></script>
 </body>
 </html>
